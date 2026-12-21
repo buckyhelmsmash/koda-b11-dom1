@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>DOM Temperature Converter</title>
+    </head>
+    <body>
+        <div>
+            <h2>Convert Temperature using DOM Manipulation</h2>
+            <p id="celcius">Celcius :</p>
+            <p class="kelvin">Kelvin :</p>
+            <p>Reamur :</p>
+            <p>Farenheit :</p>
+        </div>
+        <script type="text/javascript">
+            const celcius = 40;
+            document.getElementById("celcius").textContent += celcius;
+            document.getElementsByTagName("p")[3].textContent +=
+                (9 / 5) * celcius + 32;
+            document.querySelector("p.kelvin").textContent += celcius + 273;
+            document.querySelectorAll("p").forEach(function (el, index) {
+                if (el.textContent == "Reamur :") {
+                    el.textContent += (4 / 5) * celcius;
+                }
+            });
+        </script>
+    </body>
+</html>
