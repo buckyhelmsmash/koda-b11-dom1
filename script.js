@@ -33,56 +33,61 @@ const kelvinToReamur = (k) => Math.floor(((Number(k) - 273.15) * 4) / 5);
 const kelvinToFahrenheit = (k) =>
   Math.floor(((Number(k) - 273.15) * 9) / 5 + 32);
 
+const historyData = [];
+
 form.addEventListener("submit", (e) => {
   e.preventDefault();
-  const { temp_origin, unit_origin, unit_target } = e.target;
+
+  const formData = new FormData(form);
+  const tempOrigin = formData.get("temp_origin");
+  const unitOrigin = formData.get("unit_origin");
+  const unitTarget = formData.get("unit_target");
 
   let res = "";
 
-  if (unit_origin.value === "celcius") {
-    if (unit_target.value === "fahrenheit")
-      res = String(celsiusToFahrenheit(temp_origin.value));
-    if (unit_target.value === "kelvin")
-      res = String(celsiusToKelvin(temp_origin.value));
-    if (unit_target.value === "reamur")
-      res = String(celsiusToReamur(temp_origin.value));
+  if (unitTarget === unitOrigin) {
+    window.alert(
+      `'Scuse me? who's converting ${unitOrigin.toUpperCase()} to ${unitTarget.toUpperCase()}`,
+    );
+    // break the process bellow
+    return;
   }
 
-  if (unit_origin.value === "fahrenheit") {
-    if (unit_target.value === "celcius")
-      res = String(fahrenheitToCelsius(temp_origin.value));
-    if (unit_target.value === "kelvin")
-      res = String(fahrenheitToKelvin(temp_origin.value));
-    if (unit_target.value === "reamur")
-      res = String(fahrenheitToReamur(temp_origin.value));
-  }
-
-  if (unit_origin.value === "reamur") {
-    if (unit_target.value === "celcius")
-      res = String(reamurToCelsius(temp_origin.value));
-    if (unit_target.value === "kelvin")
-      res = String(reamurToKelvin(temp_origin.value));
-    if (unit_target.value === "fahrenheit")
-      res = String(reamurToFahrenheit(temp_origin.value));
-  }
-
-  if (unit_origin.value === "kelvin") {
-    if (unit_target.value === "celcius")
-      res = String(kelvinToCelsius(temp_origin.value));
-    if (unit_target.value === "reamur")
-      res = String(kelvinToReamur(temp_origin.value));
-    if (unit_target.value === "fahrenheit")
-      res = String(kelvinToFahrenheit(temp_origin.value));
+  if (unitOrigin === "celcius") {
+    if (unitTarget === "fahrenheit")
+      res = String(celsiusToFahrenheit(tempOrigin));
+    if (unitTarget === "kelvin") res = String(celsiusToKelvin(tempOrigin));
+    if (unitTarget === "reamur") res = String(celsiusToReamur(tempOrigin));
+  } else if (unitOrigin === "fahrenheit") {
+    if (unitTarget === "celcius") res = String(fahrenheitToCelsius(tempOrigin));
+    if (unitTarget === "kelvin") res = String(fahrenheitToKelvin(tempOrigin));
+    if (unitTarget === "reamur") res = String(fahrenheitToReamur(tempOrigin));
+  } else if (unitOrigin === "reamur") {
+    if (unitTarget === "celcius") res = String(reamurToCelsius(tempOrigin));
+    if (unitTarget === "kelvin") res = String(reamurToKelvin(tempOrigin));
+    if (unitTarget === "fahrenheit")
+      res = String(reamurToFahrenheit(tempOrigin));
+  } else if (unitOrigin === "kelvin") {
+    if (unitTarget === "celcius") res = String(kelvinToCelsius(tempOrigin));
+    if (unitTarget === "reamur") res = String(kelvinToReamur(tempOrigin));
+    if (unitTarget === "fahrenheit")
+      res = String(kelvinToFahrenheit(tempOrigin));
   }
   console.log("result", res);
 
   resultDisplay.textContent = res;
-  const tempOrigin = createEl("span", {}, temp_origin.value + " ");
-  const unitOrigin = createEl("span", {}, unit_origin.value + " -> ");
-  const tempTarget = createEl("span", {}, res + " ");
-  const unitTarget = createEl("span", {}, unit_target.value);
+
+  historyData.push(formData.entries());
+
+  for (const h of historyData) {
+    console.log("h", h[0], h[1]);
+  }
+  const tempOriginRes = createEl("span", {}, tempOrigin + " ");
+  const unitOriginRes = createEl("span", {}, unitOrigin + " -> ");
+  const tempTargetRes = createEl("span", {}, res + " ");
+  const unitTargetRes = createEl("span", {}, unitTarget);
   const newList = createEl("li");
 
-  newList.append(tempOrigin, unitOrigin, tempTarget, unitTarget);
+  newList.append(tempOriginRes, unitOriginRes, tempTargetRes, unitTargetRes);
   history.append(newList);
 });
