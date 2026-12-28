@@ -7,22 +7,98 @@
     </head>
     <body>
         <div>
-            <h2>Convert Temperature using DOM Manipulation</h2>
-            <p id="celcius">Celcius :</p>
-            <p class="kelvin">Kelvin :</p>
-            <p>Reamur :</p>
-            <p>Farenheit :</p>
+            <form id="temperature-converter">
+                <legend>
+                    Convert Temperature using DOM Manipulation with Form
+                </legend>
+                <input name="temp_origin" type="number" value="0" />
+                <select name="unit_origin" id="unit_origin">
+                    <option value="celcius">Celcius</option>
+                    <option value="fahrenheit">Fahrenheit</option>
+                    <option value="reamur">Reamur</option>
+                    <option value="kelvin">Kelvin</option>
+                </select>
+                <span>Convert To</span>
+                <select name="unit_target" id="unit_target">
+                    <option value="celcius">Celcius</option>
+                    <option value="fahrenheit">Fahrenheit</option>
+                    <option value="reamur">Reamur</option>
+                    <option value="kelvin">Kelvin</option>
+                </select>
+                <button type="submit">Convert</button>
+                <span id="result">Result:</span>
+            </form>
+
+            <div>Convert History</div>
+            <ul id="history"></ul>
         </div>
         <script type="text/javascript">
-            const celcius = 40;
-            document.getElementById("celcius").textContent += celcius;
-            document.getElementsByTagName("p")[3].textContent +=
-                (9 / 5) * celcius + 32;
-            document.querySelector("p.kelvin").textContent += celcius + 273;
-            document.querySelectorAll("p").forEach(function (el, index) {
-                if (el.textContent == "Reamur :") {
-                    el.textContent += (4 / 5) * celcius;
+            const unitTarget = document.getElementById("unit_target");
+            unitTarget.value = "fahrenheit";
+            const form = document.getElementById("temperature-converter");
+            const resultDisplay = document.getElementById("result");
+
+            const celsiusToFahrenheit = (c) => (Number(c) * 9) / 5 + 32;
+            const celsiusToKelvin = (c) => Number(c) + 273.15;
+            const celsiusToReamur = (c) => (c * 4) / 5;
+
+            const fahrenheitToCelsius = (f) => ((Number(f) - 32) * 5) / 9;
+            const fahrenheitToReamur = (f) => ((Number(f) - 32) * 4) / 9;
+            const fahrenheitToKelvin = (f) => ((f - 32) * 5) / 9 + 273.15;
+
+            const reamurToCelsius = (r) => (Number(r) * 5) / 4;
+            const reamurToFahrenheit = (r) => (Number(r) * 9) / 4 + 32;
+            const reamurToKelvin = (r) => (Number(r) * 5) / 4 + 273.15;
+
+            const kelvinToCelsius = (k) => Number(k) - 273.15;
+            const kelvinToReamur = (k) => ((Number(k) - 273.15) * 4) / 5;
+            const kelvinToFahrenheit = (k) =>
+                ((Number(k) - 273.15) * 9) / 5 + 32;
+
+            form.addEventListener("submit", (e) => {
+                e.preventDefault();
+                const { temp_origin, unit_origin, unit_target } = e.target;
+
+                let res = "";
+
+                if (unit_origin.value === "celcius") {
+                    if (unit_target.value === "fahrenheit")
+                        res = String(celsiusToFahrenheit(temp_origin.value));
+                    if (unit_target.value === "kelvin")
+                        res = String(celsiusToKelvin(temp_origin.value));
+                    if (unit_target.value === "reamur")
+                        res = String(celsiusToReamur(temp_origin.value));
                 }
+
+                if (unit_origin.value === "fahrenheit") {
+                    if (unit_target.value === "celcius")
+                        res = String(fahrenheitToCelsius(temp_origin.value));
+                    if (unit_target.value === "kelvin")
+                        res = String(fahrenheitToKelvin(temp_origin.value));
+                    if (unit_target.value === "reamur")
+                        res = String(fahrenheitToReamur(temp_origin.value));
+                }
+
+                if (unit_origin.value === "reamur") {
+                    if (unit_target.value === "celcius")
+                        res = String(reamurToCelsius(temp_origin.value));
+                    if (unit_target.value === "kelvin")
+                        res = String(reamurToKelvin(temp_origin.value));
+                    if (unit_target.value === "fahrenheit")
+                        res = String(reamurToFahrenheit(temp_origin.value));
+                }
+
+                if (unit_origin.value === "kelvin") {
+                    if (unit_target.value === "celcius")
+                        res = String(kelvinToCelsius(temp_origin.value));
+                    if (unit_target.value === "reamur")
+                        res = String(kelvinToReamur(temp_origin.value));
+                    if (unit_target.value === "fahrenheit")
+                        res = String(kelvinToFahrenheit(temp_origin.value));
+                }
+                console.log("result", res);
+
+                resultDisplay.textContent = res;
             });
         </script>
     </body>
