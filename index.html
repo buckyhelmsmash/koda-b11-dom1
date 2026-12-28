@@ -3,30 +3,37 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <link rel="stylesheet" href="style.css" />
         <title>DOM Temperature Converter</title>
     </head>
     <body>
-        <div>
+        <div class="container">
             <form id="temperature-converter">
                 <legend>
                     Convert Temperature using DOM Manipulation with Form
                 </legend>
-                <input name="temp_origin" type="number" value="0" />
-                <select name="unit_origin" id="unit_origin">
-                    <option value="celcius">Celcius</option>
-                    <option value="fahrenheit">Fahrenheit</option>
-                    <option value="reamur">Reamur</option>
-                    <option value="kelvin">Kelvin</option>
-                </select>
-                <span>Convert To</span>
-                <select name="unit_target" id="unit_target">
-                    <option value="celcius">Celcius</option>
-                    <option value="fahrenheit">Fahrenheit</option>
-                    <option value="reamur">Reamur</option>
-                    <option value="kelvin">Kelvin</option>
-                </select>
-                <button type="submit">Convert</button>
-                <span id="result">Result:</span>
+                <div class="fields">
+                    <div>
+                        <input name="temp_origin" type="number" value="0" />
+                        <select name="unit_origin" id="unit_origin">
+                            <option value="celcius">Celcius</option>
+                            <option value="fahrenheit">Fahrenheit</option>
+                            <option value="reamur">Reamur</option>
+                            <option value="kelvin">Kelvin</option>
+                        </select>
+                    </div>
+                    <span>Convert To</span>
+                    <div>
+                        <select name="unit_target" id="unit_target">
+                            <option value="celcius">Celcius</option>
+                            <option value="fahrenheit">Fahrenheit</option>
+                            <option value="reamur">Reamur</option>
+                            <option value="kelvin">Kelvin</option>
+                        </select>
+                    </div>
+                    <button type="submit">Convert</button>
+                    <span id="result">Result:</span>
+                </div>
             </form>
 
             <div>Convert History</div>
