@@ -1,5 +1,28 @@
+const tempOrigin = document.getElementById("temp_origin");
+const ALLOWED_KEYS = new Set([
+  "Backspace",
+  "Delete",
+  "Tab",
+  "Enter",
+  "ArrowLeft",
+  "ArrowRight",
+  "Home",
+  "End",
+]);
+tempOrigin.addEventListener("keydown", (evt) => {
+  if (ALLOWED_KEYS.has(evt.key) || evt.ctrlKey || evt.metaKey) {
+    return;
+  }
+
+  // Allow digits (0–9), minus sign (-), and decimal point (.)
+  if (!/^[\d.-]$/.test(evt.key)) {
+    evt.preventDefault();
+  }
+});
+
 const unitTarget = document.getElementById("unit_target");
 unitTarget.value = "fahrenheit";
+
 const form = document.getElementById("temperature-converter");
 const resultDisplay = document.getElementById("result");
 const history = document.getElementById("history");
@@ -15,23 +38,23 @@ function createEl(tag, attrs = {}, text = "") {
   return el;
 }
 
-const celsiusToFahrenheit = (c) => Math.floor((Number(c) * 9) / 5 + 32);
-const celsiusToKelvin = (c) => Math.floor(Number(c) + 273.15);
-const celsiusToReamur = (c) => Math.floor((Number(c) * 4) / 5);
+const round2 = (num) => Number(num.toFixed(2));
 
-const fahrenheitToCelsius = (f) => Math.floor(((Number(f) - 32) * 5) / 9);
-const fahrenheitToReamur = (f) => Math.floor(((Number(f) - 32) * 4) / 9);
-const fahrenheitToKelvin = (f) =>
-  Math.floor(((Number(f) - 32) * 5) / 9 + 273.15);
+const celsiusToFahrenheit = (c) => round2((Number(c) * 9) / 5 + 32);
+const celsiusToKelvin = (c) => round2(Number(c) + 273.15);
+const celsiusToReamur = (c) => round2((Number(c) * 4) / 5);
 
-const reamurToCelsius = (r) => Math.floor((Number(r) * 5) / 4);
-const reamurToFahrenheit = (r) => Math.floor((Number(r) * 9) / 4 + 32);
-const reamurToKelvin = (r) => Math.floor((Number(r) * 5) / 4 + 273.15);
+const fahrenheitToCelsius = (f) => round2(((Number(f) - 32) * 5) / 9);
+const fahrenheitToReamur = (f) => round2(((Number(f) - 32) * 4) / 9);
+const fahrenheitToKelvin = (f) => round2(((Number(f) - 32) * 5) / 9 + 273.15);
 
-const kelvinToCelsius = (k) => Math.floor(Number(k) - 273.15);
-const kelvinToReamur = (k) => Math.floor(((Number(k) - 273.15) * 4) / 5);
-const kelvinToFahrenheit = (k) =>
-  Math.floor(((Number(k) - 273.15) * 9) / 5 + 32);
+const reamurToCelsius = (r) => round2((Number(r) * 5) / 4);
+const reamurToFahrenheit = (r) => round2((Number(r) * 9) / 4 + 32);
+const reamurToKelvin = (r) => round2((Number(r) * 5) / 4 + 273.15);
+
+const kelvinToCelsius = (k) => round2(Number(k) - 273.15);
+const kelvinToReamur = (k) => round2(((Number(k) - 273.15) * 4) / 5);
+const kelvinToFahrenheit = (k) => round2(((Number(k) - 273.15) * 9) / 5 + 32);
 
 const historyData = [];
 
@@ -76,18 +99,19 @@ form.addEventListener("submit", (e) => {
   console.log("result", res);
 
   resultDisplay.textContent = res;
+  console.log(historyData, historyData.length);
+  historyData.push({ ...Object.fromEntries(formData), temp_target: res });
 
-  historyData.push(formData.entries());
-
+  history.replaceChildren();
   for (const h of historyData) {
-    console.log("h", h[0], h[1]);
-  }
-  const tempOriginRes = createEl("span", {}, tempOrigin + " ");
-  const unitOriginRes = createEl("span", {}, unitOrigin + " -> ");
-  const tempTargetRes = createEl("span", {}, res + " ");
-  const unitTargetRes = createEl("span", {}, unitTarget);
-  const newList = createEl("li");
+    console.log("h", h);
+    const tempOriginRes = createEl("span", {}, h.temp_origin + " ");
+    const unitOriginRes = createEl("span", {}, h.unit_origin + " -> ");
+    const tempTargetRes = createEl("span", {}, h.temp_target + " ");
+    const unitTargetRes = createEl("span", {}, h.unit_target);
+    const newList = createEl("li");
 
-  newList.append(tempOriginRes, unitOriginRes, tempTargetRes, unitTargetRes);
-  history.append(newList);
+    newList.append(tempOriginRes, unitOriginRes, tempTargetRes, unitTargetRes);
+    history.append(newList);
+  }
 });
