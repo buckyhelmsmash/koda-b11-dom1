@@ -1,17 +1,41 @@
-# DOM Temperature Converter with Form
+# DOM Temperature Converter with jQuery
 
-An interactive temperature converter built with vanilla JavaScript and HTML forms to practice input filtering, reactive select validation with state rollback, form event handling, multi-scale temperature calculation, and dynamic DOM manipulation with conversion history tracking.
+An interactive temperature converter rebuilt with **jQuery**, replacing the previous vanilla DOM scripting. The exercise focuses on translating native DOM APIs (`getElementById`, `addEventListener`, `createElement`, `append`) into their jQuery equivalents (`$()`, `.on()`, `.val()`, `.text()`, `.empty()`, `.appendTo()`), while keeping form validation, multi-scale conversion, and conversion history intact.
 
 ![DOM Temperature Converter Preview](./preview.gif)
 
+## Project Structure
+
+| File               | Role                                                                  |
+| ------------------ | --------------------------------------------------------------------- |
+| `index.html`       | Markup + jQuery 4.1.0 loaded from CDN (with SRI `integrity` hash)     |
+| `script-util.js`   | Pure conversion functions shared across implementations (no DOM code) |
+| `script-jquery.js` | Active jQuery implementation of all DOM interaction                   |
+| `script.js`        | Original vanilla JS implementation, kept for comparison               |
+
+## Vanilla JS → jQuery Translation
+
+| Purpose                | Vanilla JS                                       | jQuery                                    |
+| ---------------------- | ------------------------------------------------ | ----------------------------------------- |
+| Select element         | `document.getElementById("result")`              | `$("#result")`                            |
+| Read/write input value | `select.value` / `select.value = x`              | `.val()` / `.val(x)`                      |
+| Attach event           | `el.addEventListener("keydown", fn)`             | `$el.on("keydown", fn)`                   |
+| Multi-element binding  | `[a, b].forEach(el => el.addEventListener(...))` | `$("#unit_origin, #unit_target").on(...)` |
+| Set text               | `el.textContent = res`                           | `$el.text(res)`                           |
+| Clear children         | `el.replaceChildren()`                           | `$el.empty()`                             |
+| Create element         | `document.createElement("li")`                   | `$("<li>")`                               |
+| Create with text       | helper `createEl(tag, attrs, text)`              | `$("<span>", { text: "..." })`            |
+| Insert node            | `parent.append(child)`                           | `child.appendTo(parent)`                  |
+
 ## How It Works: Step-by-Step Process
 
-### 1. Guarding Numeric Input (Keydown Validation)
+### 1. Guarding Numeric Input (`.on("keydown")`)
 
-A `keydown` listener intercepts key presses on `input#temp_origin`, permitting navigation/editing keys (via an `ALLOWED_KEYS` set or keyboard shortcuts) while blocking any character outside digits, a minus sign, or a decimal point:
+The keydown filter migrates from `addEventListener` to jQuery's `.on()`. Navigation/editing keys pass through via an `ALLOWED_KEYS` set, while any character outside digits, minus, or decimal point is blocked:
 
 ```javascript
-const tempOrigin = document.getElementById("temp_origin");
+const tempOrigin = $("#tempOrigin");
+
 const ALLOWED_KEYS = new Set([
   "Backspace",
   "Delete",
@@ -23,7 +47,7 @@ const ALLOWED_KEYS = new Set([
   "End",
 ]);
 
-tempOrigin.addEventListener("keydown", (evt) => {
+tempOrigin.on("keydown", (evt) => {
   if (ALLOWED_KEYS.has(evt.key) || evt.ctrlKey || evt.metaKey) {
     return;
   }
@@ -35,45 +59,46 @@ tempOrigin.addEventListener("keydown", (evt) => {
 });
 ```
 
-### 2. Initialization & Reactive Select Validation (State Rollback)
+### 2. Reactive Select Validation with State Rollback
 
-When the page loads, the target unit is defaulted to **Fahrenheit** and initial values are stored in `prevUnitValues`. A `change` listener is attached to both dropdowns (`unit_origin` and `unit_target`). If a user selects identical units, an alert is shown and the selection immediately rolls back to its previous valid value:
+Instead of looping over elements to bind listeners individually, a single grouped selector `$("#unit_origin, #unit_target")` binds both dropdowns at once. Inside the handler, `$(this)` wraps the changed element, `.val()` reads and restores values, and `prevUnitValues` rolls back any selection that duplicates the other unit:
 
 ```javascript
-const unitTarget = document.getElementById("unit_target");
-unitTarget.value = "fahrenheit";
+const unitTarget = $("#unit_target");
+unitTarget.val("fahrenheit");
 
-const unitOrigin = document.getElementById("unit_origin");
+const unitOrigin = $("#unit_origin");
 
 let prevUnitValues = {
-  unit_origin: unitOrigin.value,
-  unit_target: unitTarget.value,
+  unit_origin: unitOrigin.val(),
+  unit_target: unitTarget.val(),
 };
 
-[unitOrigin, unitTarget].forEach((select) => {
-  select.addEventListener("change", (e) => {
-    const current = e.currentTarget;
+$("#unit_origin, #unit_target").on("change", function () {
+  const $current = $(this);
+  const key = this.id;
 
-    if (unitOrigin.value === unitTarget.value) {
-      window.alert("Origin and target units cannot be the same.");
-      current.value = prevUnitValues[current.name];
-      return;
-    }
+  if (unitOrigin.val() === unitTarget.val()) {
+    window.alert("Origin and target units cannot be the same.");
+    $current.val(prevUnitValues[key]);
+    return;
+  }
 
-    prevUnitValues[current.name] = current.value;
-  });
+  prevUnitValues[key] = $current.val();
 });
 ```
 
 ### 3. Intercepting Submit & Reading Form Data
 
-When the user clicks **Convert**, the form fires a `submit` event. Calling `e.preventDefault()` halts the default browser reload. Form values are extracted using modern `FormData`, backed by a final guard check before proceeding:
+The submit handler binds through `form.on("submit", ...)`. `FormData` stays native — jQuery wraps DOM interaction, not browser APIs — reading fields from `e.currentTarget`, with a final same-unit guard before calculating:
 
 ```javascript
-form.addEventListener("submit", (e) => {
+const form = $("#temperature-converter");
+
+form.on("submit", (e) => {
   e.preventDefault();
 
-  const formData = new FormData(form);
+  const formData = new FormData(e.currentTarget);
   const tempOrigin = formData.get("temp_origin");
   const unitOrigin = formData.get("unit_origin");
   const unitTarget = formData.get("unit_target");
@@ -88,53 +113,46 @@ form.addEventListener("submit", (e) => {
 });
 ```
 
-### 4. Calculating with Two-Decimal Precision
+### 4. Calculating with Shared Utility Functions
 
-The input temperature is routed to conversion formulas across Celsius, Fahrenheit, Reamur, and Kelvin. Results are rounded to two decimal places using a `round2` helper (`num.toFixed(2)`):
+The conversion math was extracted into `script-util.js` — pure functions with no DOM dependency, reused unchanged by both the vanilla and jQuery versions. Results are rounded to two decimal places via `round2`:
 
 ```javascript
+// script-util.js
 const round2 = (num) => Number(num.toFixed(2));
 
 const celsiusToFahrenheit = (c) => round2((Number(c) * 9) / 5 + 32);
 const celsiusToKelvin = (c) => round2(Number(c) + 273.15);
 const celsiusToReamur = (c) => round2((Number(c) * 4) / 5);
-
-let res = "";
-
-if (unitOrigin === "celcius") {
-  if (unitTarget === "fahrenheit")
-    res = String(celsiusToFahrenheit(tempOrigin));
-  if (unitTarget === "kelvin") res = String(celsiusToKelvin(tempOrigin));
-  if (unitTarget === "reamur") res = String(celsiusToReamur(tempOrigin));
-}
-// Handles other source scales (fahrenheit, reamur, kelvin)...
+// ...plus fahrenheit/reamur/kelvin source conversions
 ```
 
-### 5. Displaying Result & State-Driven History Re-render
+### 5. Rendering Result & History the jQuery Way
 
-Once computed, the result text is written to `#result`. The calculation is stored in the `historyData` state array using `Object.fromEntries(formData)`. The UI is cleared with `history.replaceChildren()` and rebuilt from the updated state array:
+`.text(res)` replaces `textContent`, `.empty()` replaces `replaceChildren()`, and the custom `createEl` helper disappears entirely — jQuery's `$("<span>", { text: ... })` creates elements with content in one call, chained with `.appendTo()`:
 
 ```javascript
-resultDisplay.textContent = res;
+resultDisplay.text(res);
+
 historyData.push({ ...Object.fromEntries(formData), temp_target: res });
 
-history.replaceChildren();
+history.empty();
 for (const h of historyData) {
-  const tempOriginRes = createEl("span", {}, h.temp_origin + " ");
-  const unitOriginRes = createEl("span", {}, h.unit_origin + " -> ");
-  const tempTargetRes = createEl("span", {}, h.temp_target + " ");
-  const unitTargetRes = createEl("span", {}, h.unit_target);
-  const newList = createEl("li");
+  const newList = $("<li>");
+  $("<span>", { text: h.temp_origin + " " }).appendTo(newList);
+  $("<span>", { text: h.unit_origin + " 👉️ " }).appendTo(newList);
+  $("<span>", { text: h.temp_target + " " }).appendTo(newList);
+  $("<span>", { text: h.unit_target }).appendTo(newList);
 
-  newList.append(tempOriginRes, unitOriginRes, tempTargetRes, unitTargetRes);
-  history.append(newList);
+  newList.appendTo(history);
 }
 ```
 
 ## Key Concepts & Implementation
 
-- **Input Filtering (`keydown`)**: Restricts keyboard events to numbers, negative signs, decimals, and navigation keys using a `Set` lookup and regex validation.
-- **Reactive Select Validation & Rollback**: Attaches `change` listeners across dropdown controls, validating distinct units and restoring previous selections (`prevUnitValues`) upon conflict.
-- **Form Data Management (`FormData`)**: Extracts form field values and converts them into structured objects with `Object.fromEntries()`.
-- **Precision Math**: Two-decimal rounding precision using `Number(num.toFixed(2))` across all 4 temperature scales.
-- **State-Driven DOM Updates**: Manages conversion logs in an in-memory `historyData` array and syncs the UI using `replaceChildren()`, `createElement()`, and `.append()`.
+- **jQuery Selection & Events**: `$()` selectors and `.on()` replace `getElementById`/`addEventListener`; grouped selectors bind multiple elements in one call.
+- **Value & Text APIs**: `.val()` for form controls and `.text()` for content, replacing direct property assignment.
+- **Element Factory Syntax**: `$("<tag>", { text: ... })` + `.appendTo()` eliminates the hand-rolled `createEl` helper.
+- **State Rollback Validation**: `change` handlers restore `prevUnitValues` when origin and target units collide.
+- **Separation of Concerns**: DOM-free conversion utilities live in `script-util.js`, shared by both implementations.
+- **CDN with SRI**: jQuery 4.1.0 loaded with an `integrity` hash and `crossorigin="anonymous"`; app scripts use `defer` to run after parsing.
