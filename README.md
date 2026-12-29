@@ -1,95 +1,140 @@
 # DOM Temperature Converter with Form
 
-An interactive temperature converter built with vanilla JavaScript and HTML forms to practice form event handling, multi-scale temperature calculation, and dynamic DOM manipulation with conversion history tracking.
+An interactive temperature converter built with vanilla JavaScript and HTML forms to practice input filtering, reactive select validation with state rollback, form event handling, multi-scale temperature calculation, and dynamic DOM manipulation with conversion history tracking.
 
 ![DOM Temperature Converter Preview](./preview.gif)
 
 ## How It Works: Step-by-Step Process
 
-### 1. Setting the Stage (Initialization)
+### 1. Guarding Numeric Input (Keydown Validation)
 
-When the page loads, the script prepares the interface by caching references to primary elements and pre-selecting **Fahrenheit** as the default target unit so the user can calculate right away:
+A `keydown` listener intercepts key presses on `input#temp_origin`, permitting navigation/editing keys (via an `ALLOWED_KEYS` set or keyboard shortcuts) while blocking any character outside digits, a minus sign, or a decimal point:
+
+```javascript
+const tempOrigin = document.getElementById("temp_origin");
+const ALLOWED_KEYS = new Set([
+  "Backspace",
+  "Delete",
+  "Tab",
+  "Enter",
+  "ArrowLeft",
+  "ArrowRight",
+  "Home",
+  "End",
+]);
+
+tempOrigin.addEventListener("keydown", (evt) => {
+  if (ALLOWED_KEYS.has(evt.key) || evt.ctrlKey || evt.metaKey) {
+    return;
+  }
+
+  // Allow digits (0–9), minus sign (-), and decimal point (.)
+  if (!/^[\d.-]$/.test(evt.key)) {
+    evt.preventDefault();
+  }
+});
+```
+
+### 2. Initialization & Reactive Select Validation (State Rollback)
+
+When the page loads, the target unit is defaulted to **Fahrenheit** and initial values are stored in `prevUnitValues`. A `change` listener is attached to both dropdowns (`unit_origin` and `unit_target`). If a user selects identical units, an alert is shown and the selection immediately rolls back to its previous valid value:
 
 ```javascript
 const unitTarget = document.getElementById("unit_target");
 unitTarget.value = "fahrenheit";
 
-const form = document.getElementById("temperature-converter");
-const resultDisplay = document.getElementById("result");
-const history = document.getElementById("history");
+const unitOrigin = document.getElementById("unit_origin");
+
+let prevUnitValues = {
+  unit_origin: unitOrigin.value,
+  unit_target: unitTarget.value,
+};
+
+[unitOrigin, unitTarget].forEach((select) => {
+  select.addEventListener("change", (e) => {
+    const current = e.currentTarget;
+
+    if (unitOrigin.value === unitTarget.value) {
+      window.alert("Origin and target units cannot be the same.");
+      current.value = prevUnitValues[current.name];
+      return;
+    }
+
+    prevUnitValues[current.name] = current.value;
+  });
+});
 ```
 
-### 2. Intercepting User Submission
+### 3. Intercepting Submit & Reading Form Data
 
-When the user enters a temperature and clicks **Convert**, the form fires a `submit` event. Calling `e.preventDefault()` halts the default browser reload, keeping application state intact. Form inputs are destructured directly from `e.target`:
+When the user clicks **Convert**, the form fires a `submit` event. Calling `e.preventDefault()` halts the default browser reload. Form values are extracted using modern `FormData`, backed by a final guard check before proceeding:
 
 ```javascript
 form.addEventListener("submit", (e) => {
   e.preventDefault();
-  const { temp_origin, unit_origin, unit_target } = e.target;
+
+  const formData = new FormData(form);
+  const tempOrigin = formData.get("temp_origin");
+  const unitOrigin = formData.get("unit_origin");
+  const unitTarget = formData.get("unit_target");
+
+  if (unitTarget === unitOrigin) {
+    window.alert(
+      `'Scuse me? who's converting ${unitOrigin.toUpperCase()} to ${unitTarget.toUpperCase()}`,
+    );
+    return;
+  }
   // ...
 });
 ```
 
-### 3. Routing & Calculating the Temperature
+### 4. Calculating with Two-Decimal Precision
 
-The script evaluates the source and target unit pairing, routing the input through specialized conversion formulas across Celsius, Fahrenheit, Reamur, and Kelvin, rounding the final value down with `Math.floor()`:
+The input temperature is routed to conversion formulas across Celsius, Fahrenheit, Reamur, and Kelvin. Results are rounded to two decimal places using a `round2` helper (`num.toFixed(2)`):
 
 ```javascript
-const celsiusToFahrenheit = (c) => Math.floor((Number(c) * 9) / 5 + 32);
-const celsiusToKelvin = (c) => Math.floor(Number(c) + 273.15);
-const celsiusToReamur = (c) => Math.floor((Number(c) * 4) / 5);
+const round2 = (num) => Number(num.toFixed(2));
+
+const celsiusToFahrenheit = (c) => round2((Number(c) * 9) / 5 + 32);
+const celsiusToKelvin = (c) => round2(Number(c) + 273.15);
+const celsiusToReamur = (c) => round2((Number(c) * 4) / 5);
 
 let res = "";
 
-if (unit_origin.value === "celcius") {
-  if (unit_target.value === "fahrenheit")
-    res = String(celsiusToFahrenheit(temp_origin.value));
-  if (unit_target.value === "kelvin")
-    res = String(celsiusToKelvin(temp_origin.value));
-  if (unit_target.value === "reamur")
-    res = String(celsiusToReamur(temp_origin.value));
+if (unitOrigin === "celcius") {
+  if (unitTarget === "fahrenheit")
+    res = String(celsiusToFahrenheit(tempOrigin));
+  if (unitTarget === "kelvin") res = String(celsiusToKelvin(tempOrigin));
+  if (unitTarget === "reamur") res = String(celsiusToReamur(tempOrigin));
 }
-// Handles other combinations (fahrenheit, reamur, kelvin)...
+// Handles other source scales (fahrenheit, reamur, kelvin)...
 ```
 
-### 4. Displaying the Immediate Result
+### 5. Displaying Result & State-Driven History Re-render
 
-The computed result is immediately written into `#result` using `.textContent`, giving the user instant visual feedback on screen:
+Once computed, the result text is written to `#result`. The calculation is stored in the `historyData` state array using `Object.fromEntries(formData)`. The UI is cleared with `history.replaceChildren()` and rebuilt from the updated state array:
 
 ```javascript
 resultDisplay.textContent = res;
-```
+historyData.push({ ...Object.fromEntries(formData), temp_target: res });
 
-### 5. Crafting & Appending the History Log
+history.replaceChildren();
+for (const h of historyData) {
+  const tempOriginRes = createEl("span", {}, h.temp_origin + " ");
+  const unitOriginRes = createEl("span", {}, h.unit_origin + " -> ");
+  const tempTargetRes = createEl("span", {}, h.temp_target + " ");
+  const unitTargetRes = createEl("span", {}, h.unit_target);
+  const newList = createEl("li");
 
-To record the calculation, the script uses a helper function (`createEl`) to instantiate `<span>` elements for each piece of data, nests them inside a new `<li>` element, and appends it to `<ul id="history">` without refreshing the page:
-
-```javascript
-function createEl(tag, attrs = {}, text = "") {
-  const el = document.createElement(tag);
-  for (const [key, value] of Object.entries(attrs)) {
-    el.setAttribute(key, value);
-  }
-  if (text) {
-    el.textContent = text;
-  }
-  return el;
+  newList.append(tempOriginRes, unitOriginRes, tempTargetRes, unitTargetRes);
+  history.append(newList);
 }
-
-const tempOrigin = createEl("span", {}, temp_origin.value + " ");
-const unitOrigin = createEl("span", {}, unit_origin.value + " -> ");
-const tempTarget = createEl("span", {}, res + " ");
-const unitTarget = createEl("span", {}, unit_target.value);
-const newList = createEl("li");
-
-newList.append(tempOrigin, unitOrigin, tempTarget, unitTarget);
-history.append(newList);
 ```
 
 ## Key Concepts & Implementation
 
-- **Form Event Handling**: Captures the `submit` event on `<form id="temperature-converter">`, prevents standard browser reload with `e.preventDefault()`, and accesses form controls directly via `e.target`.
-- **Multi-Scale Conversion**: Custom arrow functions covering bidirectional conversion between Celsius, Fahrenheit, Reamur, and Kelvin.
-- **Dynamic Element Generation**: A reusable `createEl(tag, attrs, text)` helper that encapsulates `document.createElement()`, `setAttribute()`, and `textContent`.
-- **DOM Insertion**: Uses `.append()` to update the live UI result and push conversion history items into `<ul id="history">`.
+- **Input Filtering (`keydown`)**: Restricts keyboard events to numbers, negative signs, decimals, and navigation keys using a `Set` lookup and regex validation.
+- **Reactive Select Validation & Rollback**: Attaches `change` listeners across dropdown controls, validating distinct units and restoring previous selections (`prevUnitValues`) upon conflict.
+- **Form Data Management (`FormData`)**: Extracts form field values and converts them into structured objects with `Object.fromEntries()`.
+- **Precision Math**: Two-decimal rounding precision using `Number(num.toFixed(2))` across all 4 temperature scales.
+- **State-Driven DOM Updates**: Manages conversion logs in an in-memory `historyData` array and syncs the UI using `replaceChildren()`, `createElement()`, and `.append()`.

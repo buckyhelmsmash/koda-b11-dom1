@@ -23,6 +23,27 @@ tempOrigin.addEventListener("keydown", (evt) => {
 const unitTarget = document.getElementById("unit_target");
 unitTarget.value = "fahrenheit";
 
+const unitOrigin = document.getElementById("unit_origin");
+
+let prevUnitValues = {
+  unit_origin: unitOrigin.value,
+  unit_target: unitTarget.value,
+};
+
+[unitOrigin, unitTarget].forEach((select) => {
+  select.addEventListener("change", (e) => {
+    const current = e.currentTarget;
+
+    if (unitOrigin.value === unitTarget.value) {
+      window.alert("Origin and target units cannot be the same.");
+      current.value = prevUnitValues[current.name];
+      return;
+    }
+
+    prevUnitValues[current.name] = current.value;
+  });
+});
+
 const form = document.getElementById("temperature-converter");
 const resultDisplay = document.getElementById("result");
 const history = document.getElementById("history");
